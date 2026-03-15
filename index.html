@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel.io — Твій холст, твої правила</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #fff5eb;
+            --primary: #ff8c42;
+            --primary-dark: #e87a30;
+            --panel: #ffffff;
+            --text: #4a4a4a;
+            --border: #ffd8be;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        
+        body {
+            background: var(--bg);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background: var(--panel);
+            padding: 10px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--border);
+            box-shadow: 0 2px 10px rgba(255, 140, 66, 0.1);
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 24px;
+            color: var(--primary);
+            letter-spacing: -1px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background: var(--panel);
+            border-radius: 15px;
+            position: absolute;
+            left: 20px;
+            top: 80px;
+            flex-direction: column;
+            border: 2px solid var(--border);
+            z-index: 10;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .tool-btn {
+            width: 45px;
+            height: 45px;
+            border: none;
+            background: none;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="black"/><circle cx="12" cy="12" r="10" fill="none" stroke="black" stroke-width="1.5"/></svg>') 12 12, auto;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s ease;
+            color: var(--text);
+        }
+
+        .tool-btn svg { width: 24px; height: 24px; fill: currentColor; }
+
+        .tool-btn:hover { background: var(--bg); color: var(--primary); transform: scale(1.05); }
+
+        .tool-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(255, 140, 66, 0.4); }
+
+        .settings {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .canvas-container {
+            flex-grow: 1;
+            position: relative;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        #canvas {
+            background: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" fill="black"/><circle cx="10" cy="10" r="8" fill="none" stroke="black" stroke-width="1"/></svg>') 10 10, crosshair;
+            image-rendering: pixelated;
+            transition: box-shadow 0.3s ease;
+        }
+
+        #canvas:active {
+            box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+        }
+
+        .grid-layer {
+            position: absolute;
+            pointer-events: none;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        input[type="color"] {
+            border: 2px solid var(--border);
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            background: none;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        input[type="color"]:hover {
+            box-shadow: 0 4px 10px rgba(255, 140, 66, 0.3);
+            border-color: var(--primary);
+        }
+
+        .controls-bottom {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--panel);
+            padding: 15px 25px;
+            border-radius: 30px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            border: 2px solid var(--border);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        input[type="range"] { 
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .bg-selector { display: flex; gap: 8px; }
+        
+        .bg-btn {
+            padding: 8px 15px;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text);
+        }
+
+        .bg-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .bg-btn.active { 
+            background: var(--primary); 
+            color: white; 
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(255, 140, 66, 0.4);
+        }
+
+        .size-display {
+            font-size: 12px;
+            color: var(--text);
+            min-width: 30px;
+            text-align: center;
+        }
+
+        input[type="text"] {
+            padding: 8px 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 8px rgba(255, 140, 66, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .controls-bottom { animation: fadeIn 0.4s ease; }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">Pixel.io</div>
+    <div class="settings">
+        <div class="bg-selector">
+            <button class="bg-btn active" onclick="setGrid('none')">Чистий</button>
+            <button class="bg-btn" onclick="setGrid('cell')">Клітка</button>
+            <button class="bg-btn" onclick="setGrid('line')">Лінія</button>
+        </div>
+        <button class="bg-btn" style="background: #ff4e4e; color: white; border: none;" onclick="clearCanvas()">Очистити</button>
+    </div>
+</header>
+
+<div class="toolbar">
+    <button class="tool-btn active" data-tool="brush" title="Пензель">
+        <svg viewBox="0 0 24 24"><path d="M20.71,5.63L18.37,3.29C18,2.9 17.37,2.9 16.96,3.29L9,11.25V15H12.75L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63M12.06,13H11V11.94L16.25,6.69L17.31,7.75L12.06,13M19,19H5V5H13V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V11H19V19Z"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="eraser" title="Гумка">
+        <svg viewBox="0 0 24 24"><path d="M16.24,3.56L21.19,8.5C21.97,9.29 21.97,10.55 21.19,11.34L12,20.53C10.44,22.09 7.91,22.09 6.34,20.53L2.81,17C2.03,16.21 2.03,14.95 2.81,14.16L11.31,5.66L16.24,3.56M11.31,5.66L14.12,8.47L12,10.59L9.19,7.78L11.31,5.66Z"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="line" title="Лінія">
+        <svg viewBox="0 0 24 24"><path d="M15,3V7.59L7.59,15H3V21H9V16.41L16.41,9H21V3M19,5V7H17V5M7,17V19H5V17"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="rect" title="Прямокутник">
+        <svg viewBox="0 0 24 24"><path d="M18,18H6V6H18M18,4H6A2,2 0 0,0 4,6V18A2,2 0 0,0 6,20H18A2,2 0 0,0 20,18V6C20,4.89 19.1,4 18,4Z"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="text" title="Текст">
+        <svg viewBox="0 0 24 24"><path d="M9.6,14L12,7.7L14.4,14M11,5h2l7,16h-2.2l-1.5,-4h-7.6l-1.5,4H4L11,5Z"/></svg>
+    </button>
+</div>
+
+<div class="canvas-container">
+    <canvas id="gridCanvas" class="grid-layer"></canvas>
+    <canvas id="canvas"></canvas>
+</div>
+
+<div class="controls-bottom">
+    <input type="color" id="colorPicker" value="#ff8c42">
+    <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-size:12px; color:var(--text)">Розмір</span>
+        <input type="range" id="sizePicker" min="1" max="50" value="5">
+        <span class="size-display" id="sizeDisplay">5</span>
+    </div>
+    <div id="textInputContainer" style="display:none; gap:10px; align-items:center;">
+        <span style="font-size:12px; color:var(--text)">Текст</span>
+        <input type="text" id="textInput" placeholder="Введіть текст..." style="width: 150px;">
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-size:12px; color:var(--text)">Шрифт</span>
+        <select id="fontSizeSelect" style="padding:6px 10px; border:2px solid var(--border); border-radius:6px; font-size:12px; cursor:pointer;">
+            <option value="12">12px</option>
+            <option value="16">16px</option>
+            <option value="20" selected>20px</option>
+            <option value="24">24px</option>
+            <option value="32">32px</option>
+            <option value="40">40px</option>
+        </select>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const gridCanvas = document.getElementById('gridCanvas');
+    const gctx = gridCanvas.getContext('2d');
+    const colorPicker = document.getElementById('colorPicker');
+    const sizePicker = document.getElementById('sizePicker');
+    const sizeDisplay = document.getElementById('sizeDisplay');
+    const fontSizeSelect = document.getElementById('fontSizeSelect');
+    const textInput = document.getElementById('textInput');
+    const textInputContainer = document.getElementById('textInputContainer');
+    const toolBtns = document.querySelectorAll('.tool-btn');
+
+    let drawing = false;
+    let tool = 'brush';
+    let startX, startY;
+    let snapshot;
+    let currentFontSize = 20;
+
+    function init() {
+        canvas.width = 1000;
+        canvas.height = 600;
+        gridCanvas.width = 1000;
+        gridCanvas.height = 600;
+        
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.imageSmoothingEnabled = false;
+        
+        setGrid('none');
+        
+        sizePicker.addEventListener('input', (e) => {
+            sizeDisplay.textContent = e.target.value;
+        });
+        
+        fontSizeSelect.addEventListener('change', (e) => {
+            currentFontSize = parseInt(e.target.value);
+        });
+    }
+
+    function setGrid(type) {
+        gctx.clearRect(0, 0, gridCanvas.width, gridCanvas.height);
+        gctx.beginPath();
+        gctx.strokeStyle = '#e0e0e0';
+        gctx.lineWidth = 1;
+
+        if (type === 'cell') {
+            for (let x = 0; x <= 1000; x += 30) { 
+                gctx.moveTo(x, 0); 
+                gctx.lineTo(x, 600); 
+            }
+            for (let y = 0; y <= 600; y += 30) { 
+                gctx.moveTo(0, y); 
+                gctx.lineTo(1000, y); 
+            }
+        } else if (type === 'line') {
+            for (let y = 0; y <= 600; y += 30) { 
+                gctx.moveTo(0, y); 
+                gctx.lineTo(1000, y); 
+            }
+        }
+        gctx.stroke();
+        
+        document.querySelectorAll('.bg-btn').forEach(b => b.classList.remove('active'));
+        event?.target?.classList.add('active');
+    }
+
+    function startDraw(e) {
+        if (tool === 'text') {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const text = prompt('Введіть текст:');
+            if (text) {
+                ctx.font = `${currentFontSize}px 'Montserrat', sans-serif`;
+                ctx.fillStyle = colorPicker.value;
+                ctx.textBaseline = 'top';
+                ctx.fillText(text, x, y);
+            }
+            return;
+        }
+
+        drawing = true;
+        const rect = canvas.getBoundingClientRect();
+        startX = e.clientX - rect.left;
+        startY = e.clientY - rect.top;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.strokeStyle = tool === 'eraser' ? '#ffffff' : colorPicker.value;
+        ctx.lineWidth = sizePicker.value;
+        snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawingProcess(e) {
+        if (!drawing) return;
+        const rect = canvas.getBoundingClientRect();
+        const curX = e.clientX - rect.left;
+        const curY = e.clientY - rect.top;
+
+        if (tool === 'brush' || tool === 'eraser') {
+            ctx.lineTo(curX, curY);
+            ctx.stroke();
+        } else {
+            ctx.putImageData(snapshot, 0, 0);
+            ctx.beginPath();
+            ctx.strokeStyle = colorPicker.value;
+            ctx.lineWidth = sizePicker.value;
+            
+            if (tool === 'line') {
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(curX, curY);
+            } else if (tool === 'rect') {
+                ctx.strokeRect(startX, startY, curX - startX, curY - startY);
+            }
+            ctx.stroke();
+        }
+    }
+
+    function stopDraw() { 
+        drawing = false; 
+    }
+
+    function clearCanvas() {
+        if (confirm('Ви впевнені, що хочете очистити холст?')) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    }
+
+    toolBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            toolBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            tool = btn.dataset.tool;
+            
+            if (tool === 'text') {
+                textInputContainer.style.display = 'flex';
+            } else {
+                textInputContainer.style.display = 'none';
+            }
+        });
+    });
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', drawingProcess);
+    canvas.addEventListener('mouseup', stopDraw);
+    canvas.addEventListener('mouseout', stopDraw);
+
+    window.addEventListener('load', init);
+
+    const canvasContainer = document.querySelector('.canvas-container');
+    canvasContainer.addEventListener('wheel', (e) => {
+        const zoomSpeed = 0.1;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        if (e.deltaY < 0) {
+            canvas.style.transform = `scale(1.05)`;
+        } else {
+            canvas.style.transform = `scale(0.95)`;
+        }
+        
+        setTimeout(() => {
+            canvas.style.transform = 'scale(1)';
+        }, 150);
+    });
+</script>
+
+</body>
+</html>
